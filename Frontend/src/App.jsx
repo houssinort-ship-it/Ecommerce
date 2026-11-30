@@ -5,6 +5,10 @@ import EditArticle from './components/EditArticle';
 import ListeMarques from './components/ListeMarques';
 import Login from './components/Login';
 import Signup from './components/Signup';
+import ListarticlesIA from './components/ListarticlesIA';
+import CategoriesMCP from './components/ia-mcp/CategoriesMCP';
+import ScategoriesMCP from './components/ia-mcp/ScategoriesMCP';
+import ArticlesMCP from './components/ia-mcp/ArticlesMCP';
 import Menu from './Menu';
 import { useAuth } from './context/AuthContext';
 
@@ -39,6 +43,10 @@ function App() {
             </RequireAuth>
           }
         />
+        <Route path="/articleIA" element={<ListarticlesIA />} />
+        <Route path="/ia-mcp/categories" element={<CategoriesMCP />} />
+        <Route path="/ia-mcp/scategories" element={<ScategoriesMCP />} />
+        <Route path="/ia-mcp/articles" element={<ArticlesMCP />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<h2 className="container my-3">Page introuvable</h2>} />

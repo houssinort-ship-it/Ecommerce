@@ -5,7 +5,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 // URL du serveur MCP.
 // Ordre : VITE_MCP_URL > déduite de VITE_API_URL > même origine (/mcp) en
 // production > http://localhost:4000/mcp en développement.
-function resolveMcpUrl() {
+export function resolveMcpUrl() {
   if (import.meta.env.VITE_MCP_URL) return import.meta.env.VITE_MCP_URL;
 
   const apiUrl =

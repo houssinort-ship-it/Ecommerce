@@ -1,0 +1,33 @@
+/* ============================================================
+   Micro-interactions des pages IA-MCP
+   - un échange n'apparaît qu'après un envoi : animation courte
+   - retour au clic sur les boutons (100-160 ms, ease-out fort)
+   ============================================================ */
+
+.echange {
+  animation: echange-apparait 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes echange-apparait {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.btn-press {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.btn-press:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echange {
+    animation: none;
+  }
+  .btn-press {
+    transition: none;
+  }
+}

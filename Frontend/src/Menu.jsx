@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router';
 import { useAuth } from './context/AuthContext';
+import ApiKeyGemini from './components/ApiKeyGemini';
 
 function Menu() {
   const { user, logout } = useAuth();
@@ -39,9 +40,45 @@ function Menu() {
             <li className="nav-item">
               <NavLink className="nav-link" to="/addArticle">Ajout articles</NavLink>
             </li>
+            <li className="nav-item">
+              <NavLink className="nav-link" to="/articleIA">Articles IA</NavLink>
+            </li>
+            {/* Menu IA-MCP : chaque page possède son propre agent IA */}
+            <li className="nav-item dropdown">
+              <a
+                className="nav-link dropdown-toggle"
+                href="#"
+                role="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                IA-MCP
+              </a>
+              <ul className="dropdown-menu">
+                <li>
+                  <Link className="dropdown-item" to="/ia-mcp/categories">
+                    Categories
+                  </Link>
+                </li>
+                <li>
+                  <Link className="dropdown-item" to="/ia-mcp/scategories">
+                    S/Catégories
+                  </Link>
+                </li>
+                <li>
+                  <Link className="dropdown-item" to="/ia-mcp/articles">
+                    Articles
+                  </Link>
+                </li>
+              </ul>
+            </li>
           </ul>
 
           <ul className="navbar-nav mb-2 mb-lg-0 align-items-lg-center">
+            {/* Clé API Gemini : écrite dans le fichier .env du frontend */}
+            <li className="nav-item me-lg-3 my-2 my-lg-0">
+              <ApiKeyGemini />
+            </li>
             {user ? (
               <>
                 <li className="nav-item">
