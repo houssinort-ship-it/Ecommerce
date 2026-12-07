@@ -1,96 +1,151 @@
 import { useState } from 'react';
-import api from '../api';
-import { Link, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
+import api, { apiError } from '../api';
+import { useAuth } from '../context/AuthContext';
+import { Icon } from './ui/Icon';
+import AuthShell, { AuthFoot } from './layout/AuthShell';
 
 function Signup() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState('');
+  const [voir, setVoir] = useState(false);
+  const [erreurs, setErreurs] = useState({});
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
 
-  const handleSubmit = (e) => {
+  if (user) return <Navigate to="/compte" replace />;
+
+  const soumettre = async (e) => {
     e.preventDefault();
-    setError('');
+    const trouvees = {};
+    if (nom.trim().length < 2) trouvees.nom = 'Indiquez votre nom complet.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()))
+      trouvees.email = 'Adresse email invalide.';
+    if (password.length < 8)
+      trouvees.password = 'Le mot de passe doit contenir au moins 8 caractères.';
+    if (password !== confirm)
+      trouvees.confirm = 'Les deux mots de passe ne correspondent pas.';
+    setErreurs(trouvees);
+    setErreur('');
+    if (Object.keys(trouvees).length) return;
 
-    if (password !== confirm) {
-      setError('Les mots de passe ne correspondent pas');
-      return;
-    }
-
-    api.post('/auth/register', { nom, email, password })
-      .then(() => navigate('/login'))
-      .catch((err) => {
-        setError(err.response?.data?.message || 'Inscription impossible');
+    setEnvoi(true);
+    try {
+      await api.post('/auth/register', {
+        nom: nom.trim(),
+        email: email.trim(),
+        password,
       });
+      navigate('/login', {
+        replace: true,
+        state: { cree: true, email: email.trim() },
+      });
+    } catch (error) {
+      setErreur(apiError(error, 'Inscription impossible. Réessayez.'));
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   return (
-    <div className="container my-4">
-      <div className="row justify-content-center">
-        <div className="col-md-6 col-lg-4">
-          <h2 className="mb-3">Inscription</h2>
+    <AuthShell>
+      <h1>Ouvrir un compte.</h1>
+      <p>Un compte, un panier, un historique de commandes — et rien de plus.</p>
 
-          {error && <div className="alert alert-danger">{error}</div>}
-
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label htmlFor="nom" className="form-label">Nom</label>
-              <input
-                id="nom"
-                type="text"
-                className="form-control"
-                value={nom}
-                onChange={(e) => setNom(e.target.value)}
-                required
-              />
-            </div>
-            <div className="mb-3">
-              <label htmlFor="email" className="form-label">Email</label>
-              <input
-                id="email"
-                type="email"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="mb-3">
-              <label htmlFor="password" className="form-label">Mot de passe</label>
-              <input
-                id="password"
-                type="password"
-                className="form-control"
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <div className="mb-3">
-              <label htmlFor="confirm" className="form-label">Confirmer le mot de passe</label>
-              <input
-                id="confirm"
-                type="password"
-                className="form-control"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-success w-100">
-              Créer mon compte
-            </button>
-          </form>
-
-          <p className="mt-3 text-center">
-            Déjà un compte ? <Link to="/login">Se connecter</Link>
-          </p>
+      {erreur && (
+        <div className="notice" style={{ marginBottom: 18 }} role="alert">
+          <Icon name="alert" size={17} />
+          <span>{erreur}</span>
         </div>
-      </div>
-    </div>
+      )}
+
+      <form onSubmit={soumettre} noValidate>
+        <div className="field">
+          <label htmlFor="signup-nom">Nom complet</label>
+          <input
+            id="signup-nom"
+            autoComplete="name"
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+            aria-invalid={Boolean(erreurs.nom)}
+            required
+          />
+          {erreurs.nom && <p className="field-error">{erreurs.nom}</p>}
+        </div>
+
+        <div className="field">
+          <label htmlFor="signup-email">Email</label>
+          <input
+            id="signup-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(erreurs.email)}
+            required
+          />
+          {erreurs.email && <p className="field-error">{erreurs.email}</p>}
+        </div>
+
+        <div className="field">
+          <label htmlFor="signup-password">Mot de passe</label>
+          <div className="field-affix">
+            <input
+              id="signup-password"
+              type={voir ? 'text' : 'password'}
+              autoComplete="new-password"
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(erreurs.password)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setVoir((v) => !v)}
+              aria-label={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            >
+              <Icon name={voir ? 'eye-off' : 'eye'} size={17} />
+            </button>
+          </div>
+          {erreurs.password ? (
+            <p className="field-error">{erreurs.password}</p>
+          ) : (
+            <p className="hint">8 caractères minimum.</p>
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor="signup-confirm">Confirmer le mot de passe</label>
+          <input
+            id="signup-confirm"
+            type={voir ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            aria-invalid={Boolean(erreurs.confirm)}
+            required
+          />
+          {erreurs.confirm && <p className="field-error">{erreurs.confirm}</p>}
+        </div>
+
+        <button type="submit" className="btn-solid btn-block" disabled={envoi}>
+          {envoi ? 'Création du compte…' : 'Créer mon compte'}
+        </button>
+      </form>
+
+      <p className="auth-shared">
+        <Icon name="lock" size={15} /> Mot de passe chiffré avec bcrypt, jamais lisible
+        par la maison.
+      </p>
+
+      <AuthFoot texte="Déjà un compte ?" lien="Se connecter" vers="/login" />
+    </AuthShell>
   );
 }
 

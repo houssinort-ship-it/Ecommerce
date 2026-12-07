@@ -14,28 +14,37 @@ function ListeMarques() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="container my-3">Chargement des marques…</p>;
-  if (erreur) {
+  if (loading) {
     return (
-      <div className="container my-3">
-        <div className="alert alert-danger mb-0">{erreur}</div>
+      <div className="lab">
+        <div className="skeleton" style={{ height: 240, borderRadius: 14 }} />
       </div>
     );
   }
 
   return (
-    <div className="container my-3">
-      <h2 className="mb-3">Liste des marques</h2>
-      {marques.length === 0 ? (
-        <p className="text-muted">Aucune marque enregistrée.</p>
+    <div className="lab">
+      <header className="lab-head">
+        <h1>Les marques</h1>
+        <p>Liste des marques du catalogue, lue via le serveur MCP.</p>
+      </header>
+
+      {erreur ? (
+        <div className="notice" role="alert">
+          {erreur}
+        </div>
+      ) : marques.length === 0 ? (
+        <div className="empty-state">
+          <span className="empty-icon">—</span>
+          <h2>Aucune marque enregistrée.</h2>
+          <p>Les marques apparaîtront ici dès qu&apos;un article sera rattaché.</p>
+        </div>
       ) : (
-        <ul className="list-group">
+        <div className="brand-wall">
           {marques.map((m) => (
-            <li className="list-group-item" key={m}>
-              {m}
-            </li>
+            <p key={m}>{m}</p>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
