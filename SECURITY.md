@@ -5,6 +5,10 @@
 - **Aucun secret dans le dépôt** : `.env` est ignoré par Git, seuls les `.env.example` sont versionnés (valeurs factices).
 - **Mots de passe** hashés avec bcrypt (coût 10), jamais renvoyés par l'API (`select: false` sur le champ).
 - **JWT** signé avec `JWT_SECRET`, expiration 7 jours, vérifié par `Backend/middleware/auth.js` sur toutes les routes d'écriture.
+- **Rôles** : l'édition du catalogue (articles, catégories, sous-catégories) exige le rôle `admin`, relu en base à chaque écriture (`Backend/middleware/admin.js`). Une rétrogradation est donc immédiate, sans attendre l'expiration du jeton.
+- **Clé de service MCP** : `x-mcp-key` permet aux tools d'écrire dans le catalogue. C'est un secret serveur (variable `MCP_API_KEY`) ; le divulguer revient à donner un accès administrateur. En cas de fuite, changez la clé.
+- **Gestion des comptes** : `/api/admin/users` (liste, rôles) est réservé aux administrateurs humains ; la clé de service MCP y est refusée. Les mots de passe ne sont jamais sélectionnés ni renvoyés.
+- **Anti-verrouillage** : un administrateur ne peut pas retirer son propre rôle, et le dernier administrateur ne peut pas être rétrogradé.
 - **Rate limiting** (20 requêtes / 15 min) sur `/api/auth/login` et `/api/auth/register` pour limiter le bruteforce.
 - **CORS restreint** aux origines listées dans `CORS_ORIGINS`.
 - **Helmet** activé (en-têtes de sécurité, `x-powered-by` désactivé).
@@ -16,7 +20,8 @@
 
 ## Limites connues (projet d'apprentissage)
 
-- Pas de gestion de rôles : tout utilisateur inscrit peut créer/modifier/supprimer des articles. Une boutique réelle séparerait `customer` et `admin`.
+- Le rôle `admin` s'attribue en ligne de commande (pas encore d'interface de gestion des utilisateurs).
+- Les comptes ne sont pas verrouillés après plusieurs échecs : seule la limitation par IP (20 / 15 min) s'applique.
 - Le JWT est stocké dans `localStorage` (accessible en cas de XSS). Un cookie `HttpOnly` + `SameSite` serait préférable en production.
 - Pas de vérification d'email, pas de réinitialisation de mot de passe, pas de politique de complexité au-delà de 8 caractères.
 - `imageart` / `imagescat` acceptent une URL arbitraire (pas de validation de schéma ni d'upload contrôlé).

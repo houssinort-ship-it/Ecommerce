@@ -9,7 +9,8 @@
     "seed": "node seed.js",
     "test": "node mcp-server/smoke-test.js",
     "db:export": "node scripts/transfer-db.js export",
-    "db:import": "node scripts/transfer-db.js import"
+    "db:import": "node scripts/transfer-db.js import",
+    "user:role": "node scripts/set-role.js"
   },
   "keywords": [],
   "author": "",

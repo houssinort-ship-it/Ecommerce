@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const Scategorie = require('../models/scategorie');
 const requireAuth = require('../middleware/auth');
+const requireAdmin = require('../middleware/admin');
 
 // Afficher la liste des sous-catégories
 router.get('/', async (req, res) => {
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
 });
 
 // Créer une nouvelle sous-catégorie (protégé)
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
   const { nomscategorie, imagescat, categorieID } = req.body;
   if (!nomscategorie || !categorieID) {
     return res.status(400).json({ message: 'nomscategorie et categorieID sont obligatoires' });
@@ -36,9 +37,20 @@ router.get('/cat/:categorieID', async (req, res) => {
     return res.status(400).json({ message: 'Identifiant invalide' });
   }
   try {
-    const scat = await Scategorie.find({ categorieID: req.params.categorieID }, null, {
-      sort: { _id: -1 },
-    }).populate('categorieID');
+    // categorieID est stocké en chaîne dans les données historiques.
+    const ids = await Scategorie.collection
+      .find({
+        categorieID: {
+          $in: [req.params.categorieID, new mongoose.Types.ObjectId(req.params.categorieID)],
+        },
+      })
+      .project({ _id: 1 })
+      .toArray();
+    const scat = await Scategorie.find(
+      { _id: { $in: ids.map((s) => s._id) } },
+      null,
+      { sort: { _id: -1 } }
+    ).populate('categorieID');
     res.status(200).json(scat);
   } catch (error) {
     res.status(500).json({ message: 'Impossible de charger les sous-catégories' });
@@ -60,7 +72,7 @@ router.get('/:scategorieId', async (req, res) => {
 });
 
 // Modifier une sous-catégorie (protégé)
-router.put('/:scategorieId', requireAuth, async (req, res) => {
+router.put('/:scategorieId', requireAuth, requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.scategorieId)) {
     return res.status(400).json({ message: 'Identifiant invalide' });
   }
@@ -81,7 +93,7 @@ router.put('/:scategorieId', requireAuth, async (req, res) => {
 });
 
 // Supprimer une sous-catégorie (protégé)
-router.delete('/:scategorieId', requireAuth, async (req, res) => {
+router.delete('/:scategorieId', requireAuth, requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.scategorieId)) {
     return res.status(400).json({ message: 'Identifiant invalide' });
   }

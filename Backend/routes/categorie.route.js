@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const Categorie = require('../models/categorie');
 const requireAuth = require('../middleware/auth');
+const requireAdmin = require('../middleware/admin');
 
 // Afficher la liste des catégories
 router.get('/', async (req, res) => {
@@ -15,7 +16,7 @@ router.get('/', async (req, res) => {
 });
 
 // Créer une nouvelle catégorie (protégé)
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
   const { nomcategorie, imagecategorie } = req.body;
   if (!nomcategorie) return res.status(400).json({ message: 'nomcategorie est obligatoire' });
   const newCategorie = new Categorie({ nomcategorie, imagecategorie });
@@ -42,7 +43,7 @@ router.get('/:categorieId', async (req, res) => {
 });
 
 // Modifier une catégorie (protégé)
-router.put('/:categorieId', requireAuth, async (req, res) => {
+router.put('/:categorieId', requireAuth, requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.categorieId)) {
     return res.status(400).json({ message: 'Identifiant invalide' });
   }
@@ -63,7 +64,7 @@ router.put('/:categorieId', requireAuth, async (req, res) => {
 });
 
 // Supprimer une catégorie (protégé)
-router.delete('/:categorieId', requireAuth, async (req, res) => {
+router.delete('/:categorieId', requireAuth, requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.categorieId)) {
     return res.status(400).json({ message: 'Identifiant invalide' });
   }

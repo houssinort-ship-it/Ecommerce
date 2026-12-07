@@ -16,7 +16,10 @@ app.set('trust proxy', 1);
 app.use(helmet());
 
 // CORS restreint aux origines déclarées dans CORS_ORIGINS
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ||
+  'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174'
+)
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -30,7 +33,7 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
       return callback(null, false);
     },
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     // Le client MCP envoie ses propres en-têtes et lit mcp-session-id dans la réponse
     allowedHeaders: ['Content-Type', 'Authorization', 'x-mcp-key', 'x-mcp-token', 'mcp-protocol-version', 'mcp-session-id', 'last-event-id'],
     exposedHeaders: ['mcp-session-id'],
@@ -90,11 +93,17 @@ const categorieRouter = require('./routes/categorie.route');
 const scategorieRouter = require('./routes/scategorie.route');
 const articleRouter = require('./routes/article.route');
 const authRouter = require('./routes/auth.route');
+const cartRouter = require('./routes/cart.route');
+const orderRouter = require('./routes/order.route');
+const adminRouter = require('./routes/admin.route');
 
 app.use('/api/categories', categorieRouter);
 app.use('/api/scategories', scategorieRouter);
 app.use('/api/articles', articleRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/cart', cartRouter);
+app.use('/api/orders', orderRouter);
+app.use('/api/admin', adminRouter);
 // ============================================================
 // Serveur MCP : expose les services web sous forme de "tools"
 // adresse : http://localhost:PORT/mcp
