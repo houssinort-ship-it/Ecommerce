@@ -15,7 +15,7 @@ function initiales(nom = '') {
 }
 
 export default function Header() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { cart } = useCart();
   const { data: facets } = useFacets();
   const navigate = useNavigate();
@@ -72,6 +72,12 @@ export default function Header() {
     const terme = q.trim();
     navigate(terme ? `/articles?q=${encodeURIComponent(terme)}` : '/articles');
     setSearchOpen(false);
+  };
+
+  const deconnecter = () => {
+    logout();
+    setMenuOpen(false);
+    navigate('/');
   };
 
   return (
@@ -160,19 +166,50 @@ export default function Header() {
               <Icon name={searchOpen ? 'close' : 'search'} size={21} />
             </button>
 
-            <Link
-              to={user ? '/compte' : '/login'}
-              className="icon-button"
-              aria-label={user ? `Mon compte, ${user.nom}` : 'Se connecter'}
-            >
-              {user ? (
-                <span className="account-initial" aria-hidden="true">
-                  {initiales(user.nom)}
-                </span>
-              ) : (
+            {user ? (
+              <div className="nav-drop account-drop">
+                <button
+                  type="button"
+                  className="icon-button account-trigger"
+                  aria-haspopup="true"
+                  aria-label={`Mon compte, ${user.nom}`}
+                >
+                  <span className="account-initial" aria-hidden="true">
+                    {initiales(user.nom)}
+                  </span>
+                </button>
+                <div className="nav-panel account-menu">
+                  <div className="account-menu-head">
+                    <strong>{user.nom}</strong>
+                    <small>{user.email}</small>
+                  </div>
+                  <Link to="/compte">
+                    <span>
+                      <Icon name="user" size={16} /> Mon compte
+                    </span>
+                  </Link>
+                  <Link to="/catalogue-protege">
+                    <span>
+                      <Icon name="grid" size={16} /> Catalogue protégé
+                    </span>
+                  </Link>
+                  {user.role === 'admin' && (
+                    <Link to="/admin/utilisateurs">
+                      <span>
+                        <Icon name="lock" size={16} /> Administrer
+                      </span>
+                    </Link>
+                  )}
+                  <button type="button" onClick={deconnecter}>
+                    <Icon name="logout" size={16} /> Se déconnecter
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <Link to="/login" className="icon-button" aria-label="Se connecter">
                 <Icon name="user" size={21} />
-              )}
-            </Link>
+              </Link>
+            )}
 
             <Link
               to="/panier"
@@ -255,6 +292,11 @@ export default function Header() {
               {user ? 'Mon compte' : 'Connexion'}{' '}
               <small>{user ? user.nom : 'Se connecter'}</small>
             </Link>
+            {user && (
+              <Link to="/catalogue-protege">
+                Catalogue protégé <small>Réservé aux comptes</small>
+              </Link>
+            )}
           </nav>
 
           <div className="mobile-menu-rayons">
@@ -270,7 +312,11 @@ export default function Header() {
             <Link to="/articles" className="btn-solid">
               Parcourir la boutique <Icon name="arrow-right" size={17} />
             </Link>
-            {!user && (
+            {user ? (
+              <button type="button" className="btn-line" onClick={deconnecter}>
+                <Icon name="logout" size={17} /> Se déconnecter
+              </button>
+            ) : (
               <Link to="/signup" className="btn-line">
                 Créer un compte
               </Link>

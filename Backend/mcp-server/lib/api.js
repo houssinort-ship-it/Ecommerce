@@ -5,6 +5,8 @@
 // les services web /api/... comme un client externe.
 // ============================================================
 
+const { getToken } = require('./requestContext');
+
 // Adresse de base de l'API.
 // Ordre de priorité :
 //   1. API_URL déclarée dans .env (recommandé en production)
@@ -34,6 +36,9 @@ const API_URL = resolveApiUrl();
 function headers(extra = {}) {
   const h = { Accept: 'application/json', ...extra };
   if (process.env.MCP_API_KEY) h['x-mcp-key'] = process.env.MCP_API_KEY;
+  // Jeton de l'utilisateur connecté, transmis par le client MCP (frontend).
+  const token = getToken();
+  if (token) h.Authorization = `Bearer ${token}`;
   return h;
 }
 

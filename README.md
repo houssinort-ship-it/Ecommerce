@@ -197,25 +197,44 @@ rendu responsive de 320 à 1440 px.
 Le dépôt contient deux projets Vercel distincts (monorepo) : `Backend` et
 `Frontend` (Root Directory à définir dans chaque projet).
 
-- **Backend** : variables `DATABASE_CLOUD`, `JWT_SECRET`, `CORS_ORIGINS`,
-  `API_URL`, `MCP_API_KEY`, `MCP_ACCESS_TOKEN`.
-- **Frontend** : `VITE_API_URL=https://<backend>.vercel.app/api`.
-- Vercel ne joint pas un MongoDB local : utilisez Atlas
-  (`npm run db:export`, puis `npm run db:import -- "<url>"`).
+- **Backend** (`kanz-api`) : `DATABASE_CLOUD` (ou son alias `MONGO_URI`), `JWT_SECRET`, `CORS_ORIGINS`,
+  `API_URL`, `FRONTEND_URL`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_SENDER_NAME`,
+  `MCP_API_KEY`, `MCP_ACCESS_TOKEN`. `EMAIL_HOST`/`EMAIL_PORT`/`EMAIL_SECURE`
+  uniquement si le fournisseur SMTP n'est pas Gmail/Outlook/Yahoo.
+  `API_URL` est la racine de l'API (`https://<backend>.vercel.app`), elle sert
+  aussi de base au lien d'activation envoyé par email.
+- **Frontend** (`kanz-shop`) : `VITE_API_URL=https://<backend>.vercel.app/api`
+  (lue au build : redéployer après tout changement).
+- `CORS_ORIGINS` doit contenir l'URL du frontend, séparée par des virgules.
+- Atlas : Network Access doit autoriser Vercel (`0.0.0.0/0`, les IP de Vercel
+  sont dynamiques). Données : `npm run db:export`, puis
+  `npm run db:import -- "<url_atlas>"`.
+- Emails d'activation : le SMTP doit être configuré, sinon l'inscription
+  réussit mais le compte ne peut pas être activé. Vérification :
+  `cd Backend && npm run mail:test`.
 - Désactivez **Deployment Protection → Vercel Authentication** pour rendre le
   site et `/api` publics.
+- Comptes créés avant l'activation par email : `npm run user:activate-all`.
+
+Déploiement :
+
+```bash
+cd Backend  && npx vercel --prod
+cd Frontend && npx vercel --prod
+```
 
 Guide détaillé du serveur MCP (ChatGPT, tunnels) :
 [`Backend/mcp-server/README.md`](Backend/mcp-server/README.md).
 
 ## Sécurité et limites
 
-Voir [`SECURITY.md`](SECURITY.md). En résumé : mots de passe bcrypt, JWT 7 jours,
-validation Zod, rate limiting, CORS restreint, catalogue réservé aux admins.
+Voir [`SECURITY.md`](SECURITY.md). En résumé : mots de passe bcrypt, JWT 24 heures,
+activation des comptes par email, validation Zod, rate limiting, CORS restreint,
+catalogue réservé aux admins.
 
 Limites connues : paiement à la livraison uniquement, retours non gérés en ligne,
-pas d'upload d'image intégré, pas de vérification d'email ni de réinitialisation
-de mot de passe, JWT stocké dans `localStorage`.
+pas d'upload d'image intégré, pas de réinitialisation de mot de passe,
+JWT stocké dans `localStorage`.
 
 ## Licence
 

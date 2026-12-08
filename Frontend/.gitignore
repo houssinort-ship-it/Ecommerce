@@ -25,3 +25,6 @@ dist-ssr
 
 # Clé API Gemini (ne jamais publier)
 .env
+
+.vercel
+.env*

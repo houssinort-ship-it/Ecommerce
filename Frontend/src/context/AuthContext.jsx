@@ -1,33 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api';
+import * as authService from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('user');
-    if (!saved) return null;
-    try {
-      return JSON.parse(saved);
-    } catch {
-      return null;
-    }
-  });
-  const [ready, setReady] = useState(false);
+  // Session restaurée depuis le stockage (jeton non expiré uniquement).
+  const [user, setUser] = useState(() => authService.getUser());
+  // Prêt d'emblée s'il n'y a aucun jeton à vérifier.
+  const [ready, setReady] = useState(() => !authService.getToken());
 
   // Vérifie le jeton au chargement : la session survit au rafraîchissement
   // tant que le JWT est valide.
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setReady(true);
-      return;
-    }
+    if (!authService.getToken()) return;
     api
       .get('/auth/me')
       .then((res) => {
         setUser(res.data);
-        localStorage.setItem('user', JSON.stringify(res.data));
+        authService.saveUser(res.data);
       })
       .catch(() => {
         // Le jeton est invalide : l'intercepteur axios a déjà nettoyé le stockage.
@@ -44,14 +35,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback((token, userData) => {
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userData));
+    authService.saveSession(token, userData);
     setUser(userData);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    authService.logout();
     setUser(null);
   }, []);
 
@@ -59,7 +48,7 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback((patch) => {
     setUser((actuel) => {
       const suivant = { ...actuel, ...patch };
-      localStorage.setItem('user', JSON.stringify(suivant));
+      authService.saveUser(suivant);
       return suivant;
     });
   }, []);

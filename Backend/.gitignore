@@ -1,2 +1,11 @@
 node_modules
 .env
+
+.vercel
+.env*
+# Le modèle sans secrets doit rester versionné (sinon plus de référence pour l'équipe).
+!.env.example
+
+
+.vercel
+.env*

@@ -14,7 +14,7 @@ async function main() {
   const [email, roleDemande = 'admin'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
   if (process.argv.includes('--list')) {
-    await mongoose.connect(process.env.DATABASE_CLOUD, { serverSelectionTimeoutMS: 8000 });
+    await mongoose.connect(process.env.DATABASE_CLOUD || process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
     const admins = await User.find({ role: 'admin' }, 'nom email createdAt').lean();
     if (!admins.length) {
       console.log('Aucun administrateur pour le moment.');
@@ -38,12 +38,12 @@ async function main() {
     process.exit(1);
   }
 
-  if (!process.env.DATABASE_CLOUD) {
-    console.error('DATABASE_CLOUD est absent du fichier .env.');
+  if (!(process.env.DATABASE_CLOUD || process.env.MONGO_URI)) {
+    console.error('DATABASE_CLOUD (ou MONGO_URI) est absent du fichier .env.');
     process.exit(1);
   }
 
-  await mongoose.connect(process.env.DATABASE_CLOUD, { serverSelectionTimeoutMS: 8000 });
+  await mongoose.connect(process.env.DATABASE_CLOUD || process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 });
 
   const user = await User.findOne({ email: email.toLowerCase().trim() });
   if (!user) {

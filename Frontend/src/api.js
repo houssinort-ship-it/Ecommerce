@@ -18,16 +18,33 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Session expirée / token invalide → on nettoie le stockage local et on
-// prévient l'application (AuthContext écoute cet événement).
+// Pages qui exigent une session : une fois le jeton refusé, on y renvoie
+// vers /login. Les pages publiques restent consultables (simple bascule de
+// l'état connecté via l'événement écouté par AuthContext).
+const PAGES_PROTEGEES = /^\/(compte|commande|admin|catalogue-protege)(\/|$)/;
+
+function sessionExpiree() {
+  if (!localStorage.getItem('token')) return;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.dispatchEvent(new Event('kanz:auth-expired'));
+  if (PAGES_PROTEGEES.test(window.location.pathname)) {
+    window.location.assign('/login');
+  }
+}
+
+// Code renvoyé par le backend quand le jeton ne vaut plus rien.
+const CODES_JETON = ['TOKEN_INVALID', 'TOKEN_EXPIRED', 'ACCOUNT_INACTIVE', 'ACCOUNT_DISABLED'];
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && localStorage.getItem('token')) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.dispatchEvent(new Event('kanz:auth-expired'));
-    }
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+    // 401 : jeton absent, invalide ou expiré. 403 : jeton refusé par le
+    // serveur (code explicite uniquement — un 403 de rôle ne déconnecte pas).
+    const jetonRefuse = status === 401 || (status === 403 && CODES_JETON.includes(code));
+    if (jetonRefuse) sessionExpiree();
     return Promise.reject(error);
   }
 );

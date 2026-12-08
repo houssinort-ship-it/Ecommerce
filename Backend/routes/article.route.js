@@ -112,6 +112,28 @@ const SORTS = {
   marque: { marque: 1, designation: 1 },
 };
 
+// Liste protégée (JWT requis) : utilisée par la page « catalogue protégé ».
+// La liste publique GET / reste ouverte à la boutique et aux tools MCP.
+router.get('/protege', requireAuth, async (req, res) => {
+  try {
+    if (req.user.service) {
+      return res.status(403).json({ message: 'Compte de service non autorisé' });
+    }
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    const [articles, total] = await Promise.all([
+      Article.find({})
+        .sort({ _id: -1 })
+        .limit(limit)
+        .populate('scategorieID'),
+      Article.countDocuments(),
+    ]);
+    res.status(200).json({ total, articles });
+  } catch (error) {
+    console.error('protected articles:', error.message);
+    res.status(500).json({ message: 'Impossible de charger les articles' });
+  }
+});
+
 // Liste des articles avec recherche, filtres et tri.
 // Les paramètres sont facultatifs : sans paramètre, le comportement d'origine
 // (200 articles les plus récents) est conservé pour le serveur MCP.

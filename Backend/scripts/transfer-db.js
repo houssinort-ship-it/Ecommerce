@@ -32,8 +32,8 @@ function deserialize(text) {
 }
 
 async function exportDb() {
-  const uri = process.env.DATABASE_CLOUD;
-  if (!uri) throw new Error('DATABASE_CLOUD manquant dans Backend/.env');
+  const uri = process.env.DATABASE_CLOUD || process.env.MONGO_URI;
+  if (!uri) throw new Error('DATABASE_CLOUD (ou MONGO_URI) manquant dans Backend/.env');
   if (/localhost|127\.0\.0\.1/.test(uri)) {
     console.log('Source : MongoDB local');
   }

@@ -767,6 +767,82 @@ textarea {
   color: var(--muted);
 }
 
+/* Menu utilisateur (nom, compte, déconnexion) */
+.account-drop {
+  display: flex;
+  align-items: center;
+}
+
+.account-menu {
+  width: 250px;
+  left: auto;
+  right: -8px;
+  grid-template-columns: 1fr;
+  padding: 8px;
+  transform-origin: calc(100% - 24px) 0;
+}
+
+.account-menu-head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.account-menu-head strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-menu-head small {
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-menu a span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+}
+
+.account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-out);
+}
+
+.account-menu button:hover {
+  background: var(--paper-deep);
+}
+
+@media (max-width: 900px) {
+  .account-drop {
+    display: none;
+  }
+}
+
 /* Recherche */
 .search-panel {
   border-top: 1px solid var(--line);

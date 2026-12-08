@@ -51,10 +51,12 @@ if (!cached) cached = global.mongooseConn = { conn: null, promise: null };
 async function connectDB() {
   if (cached.conn) return cached.conn;
   if (!cached.promise) {
-    if (!process.env.DATABASE_CLOUD) {
+    // DATABASE_CLOUD est le nom historique ; MONGO_URI est accepté en alias.
+    const uri = process.env.DATABASE_CLOUD || process.env.MONGO_URI;
+    if (!uri) {
       throw new Error('DATABASE_CLOUD is not set');
     }
-    cached.promise = mongoose.connect(process.env.DATABASE_CLOUD, {
+    cached.promise = mongoose.connect(uri, {
       serverSelectionTimeoutMS: 8000,
     });
   }
@@ -77,6 +79,14 @@ app.use('/api', async (req, res, next) => {
     // Le type d'erreur est exposé (aide au diagnostic sans fuite) et le
     // message complet uniquement avec la clé de service.
     console.error('Unable to connect to database:', err.message);
+    // Diagnostic sans secret : la variable est-elle bien injectée au runtime ?
+    const db = process.env.DATABASE_CLOUD || process.env.MONGO_URI || '';
+    console.error(
+      'DATABASE_CLOUD runtime:',
+      db
+        ? `présent (${db.length} car., préfixe ${db.slice(0, 10)}…)`
+        : 'ABSENT ou vide'
+    );
     const debug =
       process.env.MCP_API_KEY &&
       req.headers['x-debug-key'] === process.env.MCP_API_KEY;
@@ -101,6 +111,8 @@ app.use('/api/categories', categorieRouter);
 app.use('/api/scategories', scategorieRouter);
 app.use('/api/articles', articleRouter);
 app.use('/api/auth', authRouter);
+// Alias : mêmes routes d'authentification sous /api/users (atelier, clients externes).
+app.use('/api/users', authRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/admin', adminRouter);
@@ -115,6 +127,7 @@ const categorieTools = require("./mcp-server/tools/categorie.tools");
 const scategorieTools = require("./mcp-server/tools/scategorie.tools");
 const articleTools = require("./mcp-server/tools/article.tools");
 const catalogueTools = require("./mcp-server/tools/catalogue.tools");
+const { runWithAuth } = require("./mcp-server/lib/requestContext");
 // Création du serveur MCP et ajout de toutes les tools
 function createMcpServer() {
   const server = new McpServer({ name: "ecommerce-mcp-server", version: "1.0.0" });
@@ -173,8 +186,16 @@ app.post("/mcp", async (req, res) => {
     server.close();
   });
   try {
-    await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    // Le jeton du client MCP est transmis aux tools pendant cette requête
+    // (en-tête Authorization: Bearer <JWT>). Sans jeton, comportement inchangé.
+    const auth = req.headers.authorization || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : null;
+    req.auth = token ? { token } : undefined;
+
+    await runWithAuth(token, async () => {
+      await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    });
   } catch (error) {
     console.error("Erreur MCP:", error.message);
     if (!res.headersSent) {

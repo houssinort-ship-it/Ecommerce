@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
+import { Route, Routes } from 'react-router';
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
 import Catalogue from './pages/Catalogue';
@@ -10,6 +10,7 @@ import OrderConfirmation from './pages/OrderConfirmation';
 import Profile from './pages/Profile';
 import Livraison from './pages/Livraison';
 import AdminUsers from './pages/AdminUsers';
+import ArticlesProteges from './pages/ArticlesProteges';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import AddArticle from './components/AddArticle';
@@ -22,66 +23,8 @@ const ListarticlesIA = lazy(() => import('./components/ListarticlesIA'));
 const CategoriesMCP = lazy(() => import('./components/ia-mcp/CategoriesMCP'));
 const ScategoriesMCP = lazy(() => import('./components/ia-mcp/ScategoriesMCP'));
 const ArticlesMCP = lazy(() => import('./components/ia-mcp/ArticlesMCP'));
-import { useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import { Icon } from './components/ui/Icon';
-
-// Pages réservées aux utilisateurs connectés (le backend vérifie aussi le token)
-function RequireAuth({ children }) {
-  const { user, ready } = useAuth();
-  const location = useLocation();
-
-  if (!ready) {
-    return (
-      <div className="shell" style={{ paddingBlock: 96 }}>
-        <div className="skeleton" style={{ height: 220, borderRadius: 14 }} />
-      </div>
-    );
-  }
-  if (!user) {
-    return (
-      <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-    );
-  }
-  return children;
-}
-
-function RequireAdmin({ children }) {
-  const { user, ready } = useAuth();
-  const location = useLocation();
-
-  if (!ready) {
-    return (
-      <div className="shell" style={{ paddingBlock: 96 }}>
-        <div className="skeleton" style={{ height: 220, borderRadius: 14 }} />
-      </div>
-    );
-  }
-  if (!user) {
-    return (
-      <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-    );
-  }
-  if (user.role !== 'admin') {
-    return (
-      <div className="shell">
-        <div className="empty-state" style={{ marginBlock: 72 }}>
-          <span className="empty-icon">
-            <Icon name="lock" size={24} />
-          </span>
-          <h2>Accès réservé aux administrateurs.</h2>
-          <p>
-            La modification du catalogue est limitée aux comptes disposant du rôle
-            administrateur. Votre compte ne l&apos;a pas.
-          </p>
-          <Link to="/articles" className="btn-solid">
-            Retour à la boutique <Icon name="arrow-right" size={17} />
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  return children;
-}
 
 function NotFound() {
   return (
@@ -120,34 +63,43 @@ function App() {
         <Route
           path="/commande"
           element={
-            <RequireAuth>
+            <ProtectedRoute>
               <Checkout />
-            </RequireAuth>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/commande/:id/confirmation"
           element={
-            <RequireAuth>
+            <ProtectedRoute>
               <OrderConfirmation />
-            </RequireAuth>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/compte"
           element={
-            <RequireAuth>
+            <ProtectedRoute>
               <Profile />
-            </RequireAuth>
+            </ProtectedRoute>
           }
         />
         <Route path="/livraison" element={<Livraison />} />
+        {/* Liste d'articles lue sur une route protégée, avec le jeton. */}
+        <Route
+          path="/catalogue-protege"
+          element={
+            <ProtectedRoute>
+              <ArticlesProteges />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin/utilisateurs"
           element={
-            <RequireAdmin>
+            <ProtectedRoute adminOnly>
               <AdminUsers />
-            </RequireAdmin>
+            </ProtectedRoute>
           }
         />
         <Route path="/login" element={<Login />} />
@@ -157,21 +109,21 @@ function App() {
         <Route
           path="/addArticle"
           element={
-            <RequireAdmin>
+            <ProtectedRoute adminOnly>
               <div className="shell">
                 <AddArticle />
               </div>
-            </RequireAdmin>
+            </ProtectedRoute>
           }
         />
         <Route
           path="/editArticle/:id"
           element={
-            <RequireAdmin>
+            <ProtectedRoute adminOnly>
               <div className="shell">
                 <EditArticle />
               </div>
-            </RequireAdmin>
+            </ProtectedRoute>
           }
         />
 

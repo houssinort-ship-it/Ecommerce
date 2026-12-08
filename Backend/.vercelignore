@@ -4,3 +4,5 @@
 !.env.example
 node_modules
 *.log
+# Export local de la base (données réelles) : jamais dans un déploiement
+db-export.json

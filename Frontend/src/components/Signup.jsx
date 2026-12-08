@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import api, { apiError } from '../api';
+import { apiError } from '../api';
+import { register } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
 import { Icon } from './ui/Icon';
 import AuthShell, { AuthFoot } from './layout/AuthShell';
@@ -36,14 +37,14 @@ function Signup() {
 
     setEnvoi(true);
     try {
-      await api.post('/auth/register', {
+      const data = await register({
         nom: nom.trim(),
         email: email.trim(),
         password,
       });
       navigate('/login', {
         replace: true,
-        state: { cree: true, email: email.trim() },
+        state: { cree: true, email: email.trim(), emailSent: data?.emailSent !== false },
       });
     } catch (error) {
       setErreur(apiError(error, 'Inscription impossible. Réessayez.'));
@@ -56,7 +57,6 @@ function Signup() {
     <AuthShell>
       <h1>Ouvrir un compte.</h1>
       <p>Un compte, un panier, un historique de commandes — et rien de plus.</p>
-
       {erreur && (
         <div className="notice" style={{ marginBottom: 18 }} role="alert">
           <Icon name="alert" size={17} />
@@ -138,6 +138,11 @@ function Signup() {
           {envoi ? 'Création du compte…' : 'Créer mon compte'}
         </button>
       </form>
+
+      <p className="hint" style={{ marginTop: 12 }}>
+        Un email d&apos;activation vous sera envoyé : le compte devient actif après le
+        clic sur le lien qu&apos;il contient.
+      </p>
 
       <p className="auth-shared">
         <Icon name="lock" size={15} /> Mot de passe chiffré avec bcrypt, jamais lisible
